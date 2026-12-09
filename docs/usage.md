@@ -75,7 +75,9 @@ lives, so a reader looks it up instead of guessing.
 its purpose, one line per file and subfolder, local rules, and links to
 the docs that cover it. Claude Code loads it the first time a session
 reads a file in that folder. Git-ignored, fixture, vendored and generated
-folders get none.
+folders get none, and neither does the root `specs/` folder of a repo the
+SDLC kit governs (`.sdlc/config.yaml` at the root), whose hook bars
+sessions from writing there.
 
 **Docstrings.** If a file has a docstring or doc comment, its first line
 is the file's description: a script copies it into a marked block of the

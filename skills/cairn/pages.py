@@ -18,8 +18,10 @@ Behavior:
     with `git ls-files` in a git repo (so git-ignored folders get no page),
     else by walking the tree. Skipped, with everything under them: the root
     (its CLAUDE.md is the spine page), dot-folders, the root decisions/
-    folder, virtualenvs (a pyvenv.cfg at their root), and fixture, vendored
-    and generated folders by name, in any case.
+    folder, the root specs/ folder when .sdlc/config.yaml is at the root
+    (the SDLC kit's spec channel, which no session may write), virtualenvs
+    (a pyvenv.cfg at their root), and fixture, vendored and generated
+    folders by name, in any case.
     A fixture folder gets one line in its parent's page instead.
   - Page name: CLAUDE.md, or CLAUDE.local.md in local mode. A CLAUDE.md that
     is already in a folder is never listed as a file, edited, or refreshed
@@ -59,6 +61,11 @@ EXCLUDED_NAMES = FIXTURE_NAMES | {
 VENV_MARKER = "pyvenv.cfg"
 # The spine's append-only ADR folder, at the root only: ARCHITECTURE.md names it.
 SPINE_FOLDERS = {"decisions"}
+# The SDLC kit's spec channel, at the root only, in a repo the kit governs
+# (its config at the root): the kit's hook bars every session write there,
+# so a page there could never be written.
+SPEC_CHANNEL = "specs"
+SDLC_CONFIG = Path(".sdlc", "config.yaml")
 
 DOC_COMMENT_SUFFIXES = {
     ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".java", ".kt", ".scala",
@@ -97,9 +104,9 @@ def _walked_files(cwd: Path) -> list[str]:
     return files
 
 
-def _excluded(parts: tuple[str, ...], venvs: set) -> bool:
+def _excluded(parts: tuple[str, ...], venvs: set, root_skips: set) -> bool:
     """True if a folder (given as path parts below the root) gets no page."""
-    if parts and parts[0] in SPINE_FOLDERS:
+    if parts and parts[0] in root_skips:
         return True
     if any(parts[:i] in venvs for i in range(1, len(parts) + 1)):
         return True
@@ -112,6 +119,9 @@ def find_folders(cwd: Path) -> dict[tuple[str, ...], dict]:
     files = listed if listed is not None else _walked_files(cwd)
     # A virtualenv under any name is vendored code: its root holds pyvenv.cfg.
     venvs = {Path(rel).parts[:-1] for rel in files if Path(rel).name == VENV_MARKER}
+    root_skips = set(SPINE_FOLDERS)
+    if (cwd / SDLC_CONFIG).is_file():
+        root_skips.add(SPEC_CHANNEL)
 
     folders: dict[tuple[str, ...], dict] = {}
 
@@ -126,9 +136,10 @@ def find_folders(cwd: Path) -> dict[tuple[str, ...], dict]:
         name, dir_parts = parts[-1], parts[:-1]
         # A fixture folder's parent records it, provided the parent is kept.
         for i, part in enumerate(dir_parts):
-            if part.lower() in FIXTURE_NAMES and i > 0 and not _excluded(dir_parts[:i], venvs):
+            if (part.lower() in FIXTURE_NAMES and i > 0
+                    and not _excluded(dir_parts[:i], venvs, root_skips)):
                 folder(dir_parts[:i])["fixtures"].add(part)
-        if not dir_parts or _excluded(dir_parts, venvs):
+        if not dir_parts or _excluded(dir_parts, venvs, root_skips):
             continue
         info = folder(dir_parts)
         if name not in PAGE_FILES:

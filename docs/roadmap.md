@@ -2,7 +2,7 @@
 
 The 1.x ladder (1.0 standalone tool, 1.1 audit and maintain, 1.2 conventions)
 is complete and retired by 2.0 ([ADR 0009](../decisions/0009-onboarding-documents-replace-the-strata.md)).
-Current: `2.0.0`, per `.claude-plugin/plugin.json`. What shipped is in
+Current: `2.0.1`, per `.claude-plugin/plugin.json`. What shipped is in
 [CHANGELOG.md](../CHANGELOG.md); the design is in [design-2.0.md](design-2.0.md).
 
 ## Open

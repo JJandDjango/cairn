@@ -50,11 +50,11 @@ def test_root_claude_md_imports_exactly_readme_and_architecture():  # 4
     assert sorted(imports) == ["ARCHITECTURE.md", "README.md"]
 
 
-def test_version_is_2_0_0_and_changelog_names_it():  # 5
+def test_version_is_2_0_1_and_changelog_names_it():  # 5
     plugin = json.loads(_read(".claude-plugin/plugin.json"))
-    assert plugin["version"] == "2.0.0"
+    assert plugin["version"] == "2.0.1"
     assert "strata" not in plugin["description"].lower()
-    assert re.search(r"^##\s.*2\.0\.0", _read("CHANGELOG.md"), re.M)
+    assert re.search(r"^##\s.*2\.0\.1", _read("CHANGELOG.md"), re.M)
 
 
 def test_readme_is_2kb_links_the_guide_and_drops_1x_words():  # 6
@@ -73,9 +73,9 @@ def test_usage_guide_is_final():  # 7
     assert not (ROOT / "docs" / "usage-2.0.md").exists()
 
 
-def test_audit_workflow_template_pins_v2_0_0_once():  # 8
+def test_audit_workflow_template_pins_v2_0_1_once():  # 8
     text = (TEMPLATES / "cairn-audit.yml.template").read_text(encoding="utf-8")
-    assert text.count("CAIRN_REF: v2.0.0") == 1
+    assert text.count("CAIRN_REF: v2.0.1") == 1
     assert "CAIRN_REF: main" not in text
 
 
