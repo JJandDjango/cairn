@@ -472,6 +472,14 @@ def test_working_folder_without_page_fails_excluded_never(tmp_path):  # 18
     assert _find(root, "COVER-PAGE") == []
 
 
+def test_spec_channel_needs_no_page_in_a_kit_repo(tmp_path):  # 18
+    root = _build(tmp_path)
+    _write(root, "specs/b1/contract.yaml", "id: b1\n")
+    assert [f.path for f in _find(root, "COVER-PAGE")] == ["specs", "specs/b1"]
+    _write(root, ".sdlc/config.yaml", "kit: x\n")
+    assert _find(root, "COVER-PAGE") == []
+
+
 def test_file_without_line_fails_dotfiles_count_page_name_does_not(tmp_path):  # 19
     root = _build(tmp_path)
     _write(root, "src/app/extra.txt", "notes\n")
@@ -531,7 +539,7 @@ def test_tracked_render_writes_audit_workflow_no_clobber(tmp_path, capsys, ptype
     assert "audit.py --cwd ." in text
     assert "{{" not in text
     assert "https://github.com/JJandDjango/cairn" in text
-    assert text.count("CAIRN_REF: v2.0.0") == 1
+    assert text.count("CAIRN_REF: v2.0.1") == 1
 
     _write(root, WORKFLOW, "mine\n")
     capsys.readouterr()

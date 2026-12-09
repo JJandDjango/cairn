@@ -119,6 +119,19 @@ def test_virtualenv_under_any_name_gets_no_page(tmp_path, git):  # 3
     assert "myenv" not in _read(tmp_path, "src/CLAUDE.md")
 
 
+@pytest.mark.parametrize("kit", [False, True])
+def test_spec_channel_gets_no_page_only_in_a_kit_repo(tmp_path, kit):  # 3
+    if kit:
+        _write(tmp_path, ".sdlc/config.yaml", "kit: x\n")
+    _write(tmp_path, "src/keep.py", "")
+    _write(tmp_path, "src/specs/s.py", "")
+    _write(tmp_path, "specs/b1/contract.yaml", "id: b1\n")
+    pages.run(tmp_path)
+    assert (tmp_path / "specs/CLAUDE.md").exists() is not kit
+    assert (tmp_path / "specs/b1/CLAUDE.md").exists() is not kit
+    assert (tmp_path / "src/specs/CLAUDE.md").is_file()  # the root specs/ only
+
+
 def test_excluded_names_match_any_case(tmp_path):  # 3, 4
     _write(tmp_path, "src/keep.py", "")
     _write(tmp_path, "src/Vendor/v.py", "")

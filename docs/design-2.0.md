@@ -49,8 +49,10 @@ git-ignored folders, test fixture folders (the parent's page covers them
 in one line), or vendored or generated code. *Ruled 2026-10-14:* a
 virtualenv (a folder holding `pyvenv.cfg`) counts as vendored, and the
 root `decisions/` folder gets none, since `ARCHITECTURE.md` names it;
-`docs/` gets a page. Every file in a paged folder gets a line, dotfiles
-included.
+`docs/` gets a page. *Ruled 2026-12-09:* the root `specs/` folder gets
+none in a repo the SDLC kit governs (`.sdlc/config.yaml` at the root),
+since the kit's hook bars every session write there. Every file in a
+paged folder gets a line, dotfiles included.
 
 **No `STATE.md`.** A status command prints last done (git log, merged
 PRs), next (issues, or a project's own source) and what waits on the

@@ -2,6 +2,13 @@
 
 Notable changes to Cairn, newest first.
 
+## 2.0.1
+
+- **Spec channel skipped**: in a repo the SDLC kit governs
+  (`.sdlc/config.yaml` at the root), the root `specs/` folder gets no
+  folder page and no COVER-PAGE finding, since the kit's hook bars every
+  session write there.
+
 ## 2.0.0
 
 The strata are replaced by a few short onboarding documents, read top-down.
