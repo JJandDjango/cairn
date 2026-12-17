@@ -2,6 +2,14 @@
 
 Notable changes to Cairn, newest first.
 
+## 2.0.2
+
+- **Folder budget skips generated lines**: a folder page's 2 KB budget
+  counts only the text outside its `cairn:files` block. The block holds one
+  generated line per documented file, so it grows with the folder and no
+  author could trim it; a page over budget for that alone failed the audit
+  with no fix but deleting files.
+
 ## 2.0.1
 
 - **Spec channel skipped**: in a repo the SDLC kit governs
