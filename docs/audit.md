@@ -27,7 +27,7 @@ folder audits as cleanly as a code repo.
 
 | Code | Fires when | Severity |
 |---|---|---|
-| `SIZE-BUDGET` | A file is over budget (1 KB = 1024 bytes): `README.md` 2 KB, `ARCHITECTURE.md` 3 KB, `CONTRIBUTING.md` 3 KB, a folder page 2 KB. The tracked root `CLAUDE.md` may hold 10 lines. | ERROR |
+| `SIZE-BUDGET` | A file is over budget (1 KB = 1024 bytes): `README.md` 2 KB, `ARCHITECTURE.md` 3 KB, `CONTRIBUTING.md` 3 KB, a folder page 2 KB not counting its generated `cairn:files` lines. The tracked root `CLAUDE.md` may hold 10 lines. | ERROR |
 | `AT-IMPORT` | An import-shaped `@` (one that starts a word) sits outside code in `README.md`, `ARCHITECTURE.md` or a folder page. The finding names the line. | ERROR |
 | `LINK-BROKEN` | A relative link in a top page or folder page points at a file or folder that does not exist. Anchors are stripped; external, `mailto`, `#`-only and in-code links are skipped. | ERROR |
 | `GEN-STALE` | A folder page's generated block differs from what `pages.py` would write now. | ERROR |

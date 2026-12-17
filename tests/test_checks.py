@@ -272,11 +272,12 @@ def test_each_failing_check_exits_1(tmp_path, code, mode):  # 4
 ])
 def test_budget_over_fails_exactly_at_limit_passes(tmp_path, rel, limit):  # 5
     root = _build(tmp_path)
-    _pad_to(root, rel, limit)
-    assert (root / rel).stat().st_size == limit
+    generated = audit.generated_bytes((root / rel).read_bytes())
+    _pad_to(root, rel, limit + generated)
+    assert (root / rel).stat().st_size == limit + generated
     assert _find(root, "SIZE-BUDGET") == []
 
-    _pad_to(root, rel, limit + 1)
+    _pad_to(root, rel, limit + generated + 1)
     found = _find(root, "SIZE-BUDGET")
     assert [(f.severity, f.path) for f in found] == [("ERROR", rel)]
     assert str(limit) in found[0].message
@@ -301,10 +302,39 @@ def test_root_claude_md_over_10_lines_fails(tmp_path):  # 6
 ])
 def test_local_files_held_to_same_budgets(tmp_path, rel, limit):  # 7
     root = _build(tmp_path, "local")
-    _pad_to(root, rel, limit)
+    generated = audit.generated_bytes((root / rel).read_bytes())
+    _pad_to(root, rel, limit + generated)
     assert _find(root, "SIZE-BUDGET") == []
-    _pad_to(root, rel, limit + 1)
+    _pad_to(root, rel, limit + generated + 1)
     assert [f.path for f in _find(root, "SIZE-BUDGET")] == [rel]
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_page_budget_skips_the_generated_block(tmp_path, mode):  # 2.0.2
+    """A folder of many documented files grows its page past 2 KB through
+    generated lines alone: no finding. Authored text past 2 KB still fails."""
+    root = _build(tmp_path, mode)
+    for i in range(40):
+        _write(root, f"src/app/mod_{i:02}.py",
+               f'"""Module {i:02}, with a docstring long enough to fill its page line."""\n')
+    assert pages.main(["--cwd", str(root), "--page", _page(mode)]) == 0
+    rel = f"src/app/{_page(mode)}"
+    raw = (root / rel).read_bytes()
+    assert len(raw) > 2048
+    assert len(raw) - audit.generated_bytes(raw) <= 2048
+    assert _find(root, "SIZE-BUDGET") == []
+
+    _pad_to(root, rel, 2048 + audit.generated_bytes(raw) + 1)
+    found = _find(root, "SIZE-BUDGET")
+    assert [f.path for f in found] == [rel]
+    assert "outside the cairn:files block" in found[0].message
+
+
+def test_generated_bytes_needs_both_markers():  # 2.0.2
+    start, end = pages.BLOCK_START.encode(), pages.BLOCK_END.encode()
+    assert audit.generated_bytes(b"# p\n" + start + b"\n- `a`: x\n" + end + b"\n") == 10
+    assert audit.generated_bytes(b"# p\n" + start + b"\n- `a`: x\n") == 0
+    assert audit.generated_bytes(b"# p\n- `a`: x\n" + end) == 0
 
 
 def test_local_root_note_has_no_line_budget(tmp_path):  # 7
@@ -539,7 +569,7 @@ def test_tracked_render_writes_audit_workflow_no_clobber(tmp_path, capsys, ptype
     assert "audit.py --cwd ." in text
     assert "{{" not in text
     assert "https://github.com/JJandDjango/cairn" in text
-    assert text.count("CAIRN_REF: v2.0.1") == 1
+    assert text.count("CAIRN_REF: v2.0.2") == 1
 
     _write(root, WORKFLOW, "mine\n")
     capsys.readouterr()

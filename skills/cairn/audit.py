@@ -25,8 +25,9 @@ root files and folder pages named CLAUDE.md. The 1.x checks are retired.
 
 2.0 finding codes (all ERROR, so any one gives exit 1):
   SIZE-BUDGET   a file is over budget, in bytes (1 KB = 1024): README 2048,
-                ARCHITECTURE 3072, CONTRIBUTING 3072, a folder page 2048; the
-                tracked root CLAUDE.md may hold 10 lines
+                ARCHITECTURE 3072, CONTRIBUTING 3072, a folder page 2048 not
+                counting its generated cairn:files lines; the tracked root
+                CLAUDE.md may hold 10 lines
   AT-IMPORT     an import-shaped @ (one that starts a word) outside code, in
                 README, ARCHITECTURE or a folder page; reports the line
   LINK-BROKEN   a relative link in a top page or folder page whose target
@@ -144,11 +145,24 @@ def is_code_project(top: Path) -> bool:
                for line in _outside_code(text, inline=False).splitlines())
 
 
-def _check_size(rel: str, size: int, limit: int) -> list[Finding]:
+def _check_size(rel: str, size: int, limit: int, where: str = "") -> list[Finding]:
     if size > limit:
         return [Finding("ERROR", "SIZE-BUDGET",
-                        f"{size} bytes exceeds the {limit}-byte budget", rel)]
+                        f"{size} bytes{where} exceeds the {limit}-byte budget", rel)]
     return []
+
+
+def generated_bytes(raw: bytes) -> int:
+    """Bytes between a page's cairn:files markers: lines pages.py writes, one
+    per documented file, so they grow with the folder and no author can trim
+    them. 0 when the page has no complete block."""
+    start_marker = pages.BLOCK_START.encode("utf-8")
+    end_marker = pages.BLOCK_END.encode("utf-8")
+    start = raw.find(start_marker)
+    end = raw.find(end_marker, start + len(start_marker)) if start != -1 else -1
+    if start == -1 or end == -1:
+        return 0
+    return end - (start + len(start_marker))
 
 
 def _check_at(rel: str, text: str) -> list[Finding]:
@@ -208,7 +222,9 @@ def check_folder_pages(cwd: Path, page_name: str, is_code: bool = False) -> list
         rel = page.relative_to(cwd).as_posix()
         text = _read_or_none(page)
         texts[page] = text
-        findings += _check_size(rel, page.stat().st_size, PAGE_BUDGET)
+        raw = page.read_bytes()
+        findings += _check_size(rel, len(raw) - generated_bytes(raw), PAGE_BUDGET,
+                                " outside the cairn:files block")
         if text is not None:
             findings += _check_at(rel, text)
             findings += _check_links(cwd, page, text)
